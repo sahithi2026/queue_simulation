@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hospital Queue - Simple Priority</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #e0f7fa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+.container {
+    width: 500px;
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.25);
+    text-align: center;
+}
+h2 { color: #00796b; margin-bottom: 15px; }
+input, select {
+    padding: 10px;
+    width: 60%;
+    border-radius: 8px;
+    border: 2px solid #00796b;
+    margin: 5px 0;
+    font-size: 16px;
+}
+button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    margin: 5px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+    font-size: 15px;
+}
+.arrive-btn { background: #00796b; color: white; }
+.arrive-btn:hover { opacity: 0.8; }
+.treat-btn { background: #d32f2f; color: white; }
+.treat-btn:hover { opacity: 0.8; }
+
+.queue {
+    margin-top: 20px;
+    min-height: 300px;
+    max-height: 400px;
+    border: 2px solid #00796b;
+    border-radius: 15px;
+    background: #b2dfdb;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+.patient {
+    padding: 12px;
+    margin: 5px 0;
+    border-radius: 12px;
+    color: white;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: slideIn 0.5s ease;
+    cursor: move;
+    transition: transform 0.3s;
+}
+.normal { background: #0288d1; }
+.emergency { background: #d32f2f; }
+.treated { animation: fadeOut 0.5s forwards; }
+
+@keyframes slideIn {
+    from { transform: translateX(-50px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+@keyframes fadeOut {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(50px); }
+}
+.queue.dragover { border: 2px dashed #d32f2f; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Hospital Queue - Priority</h2>
+    
+    <input id="patientName" type="text" placeholder="Enter patient name"><br>
+    <input id="patientAilment" type="text" placeholder="Enter ailment"><br>
+    <select id="patientPriority">
+        <option value="">Select Priority</option>
+        <option value="Normal">Normal</option>
+        <option value="Emergency">Emergency</option>
+    </select><br>
+    
+    <button class="arrive-btn" onclick="addPatient()">ARRIVE</button>
+    <button class="treat-btn" onclick="treatPatient()">TREAT</button>
+
+    <div class="queue" id="queueBox" ondragover="allowDrop(event)" ondrop="drop(event)"></div>
+</div>
+
+<script>
+let draggedPatient = null;
+const maxQueueSize = 15;
+
+// Add patient
+function addPatient() {
+    const name = document.getElementById("patientName").value.trim();
+    const ailment = document.getElementById("patientAilment").value.trim();
+    const priority = document.getElementById("patientPriority").value;
+
+    if(!name || !ailment || !priority) {
+        alert("Please enter all details!");
+        return;
+    }
+
+    const queue = document.getElementById("queueBox");
+    if(queue.children.length >= maxQueueSize) {
+        alert("Queue is full!");
+        return;
+    }
+
+    const patient = document.createElement("div");
+    patient.className = `patient ${priority.toLowerCase()}`;
+    patient.draggable = true;
+    patient.dataset.name = name;
+    patient.dataset.ailment = ailment;
+    patient.dataset.priority = priority;
+    patient.innerText = `${name} (${priority})`;
+
+    patient.ondragstart = e => { draggedPatient = e.target; e.dataTransfer.setData("text", ""); };
+
+    queue.appendChild(patient);
+    sortQueueByPriority();
+
+    document.getElementById("patientName").value = "";
+    document.getElementById("patientAilment").value = "";
+    document.getElementById("patientPriority").value = "";
+}
+
+// Treat patient
+function treatPatient() {
+    const queue = document.getElementById("queueBox");
+    if(queue.children.length === 0) return alert("No patients to treat!");
+
+    const patient = queue.firstElementChild;
+    patient.classList.add("treated");
+
+    setTimeout(() => {
+        queue.removeChild(patient);
+        alert(`Patient ${patient.dataset.name} treated!`);
+    }, 500);
+}
+
+// Drag & drop
+function allowDrop(ev) {
+    ev.preventDefault();
+    ev.currentTarget.classList.add("dragover");
+}
+function drop(ev) {
+    ev.preventDefault();
+    ev.currentTarget.classList.remove("dragover");
+    const queue = document.getElementById("queueBox");
+    if(!draggedPatient) return;
+
+    queue.insertBefore(draggedPatient, queue.firstChild);
+
+    // Upgrade priority to Emergency if moved to top
+    draggedPatient.dataset.priority = "Emergency";
+    draggedPatient.classList.remove("normal");
+    draggedPatient.classList.add("emergency");
+
+    draggedPatient.innerText = `${draggedPatient.dataset.name} (${draggedPatient.dataset.priority})`;
+    draggedPatient = null;
+}
+
+// Sort queue automatically by priority (Emergency > Normal)
+function sortQueueByPriority() {
+    const queue = document.getElementById("queueBox");
+    const patients = Array.from(queue.children);
+    patients.sort((a,b) => {
+        const order = { "Emergency": 2, "Normal": 1 };
+        return order[b.dataset.priority] - order[a.dataset.priority];
+    });
+    patients.forEach(p => {
+        p.innerText = `${p.dataset.name} (${p.dataset.priority})`;
+        queue.appendChild(p);
+    });
+}
+</script>
+
+</body>
+</html>
+
